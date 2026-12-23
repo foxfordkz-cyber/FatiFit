@@ -160,6 +160,8 @@ export type Lead = {
   clientId: number | null
 }
 
+export type Copies = { copy: string | null; flashCopy: string | null }
+
 export type Settings = { phone: string; whatsapp: string; mapUrl: string; chargeMissed: boolean }
 
 export type Me = { user: User | null; needsSetup: boolean; today: string; newLeads: number }

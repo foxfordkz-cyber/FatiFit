@@ -2,6 +2,7 @@ import { addDays, addMonths, monthEnd, monthOf, today, weekday } from '../src/sh
 import { renewals, type Member } from '../src/shared/forecast.ts'
 import { money, showPhone } from '../src/shared/format.ts'
 import type {
+  Copies,
   Client,
   ClientCard,
   ClientRow,
@@ -64,6 +65,18 @@ export function saveSettings(db: DB, next: Settings) {
       key,
       typeof value === 'boolean' ? String(Number(value)) : value,
     )
+}
+
+/** When the database was last copied to its own disk and to a flash drive. */
+export function getCopies(db: DB): Copies {
+  const day = (key: string) => db.get<{ value: string }>('SELECT value FROM settings WHERE key = ?', key)?.value ?? null
+  return { copy: day('copy'), flashCopy: day('flashCopy') }
+}
+
+export function setCopy(db: DB, key: keyof Copies) {
+  const day = today()
+  if (getCopies(db)[key] !== day)
+    db.run('INSERT INTO settings VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, day)
 }
 
 /* Clients */

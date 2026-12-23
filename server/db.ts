@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { today } from '../src/shared/dates.ts'
@@ -37,13 +37,18 @@ export function openDb(path: string) {
         throw error
       }
     },
-    /** One copy a day next to the database, two weeks kept. */
+    /** One copy a day, two weeks kept. It gets its name only when complete: a flash drive can be pulled out halfway. */
     backup(dir: string) {
       mkdirSync(dir, { recursive: true })
       const name = `fatifit-${today()}.db`
       const files = readdirSync(dir).filter((f) => /^fatifit-\d{4}-\d{2}-\d{2}\.db$/.test(f))
-      if (!files.includes(name)) sqlite.prepare('VACUUM INTO ?').run(join(dir, name))
-      for (const old of files.sort().slice(0, -13)) rmSync(join(dir, old))
+      if (!files.includes(name)) {
+        const part = join(dir, 'fatifit.part')
+        rmSync(part, { force: true })
+        sqlite.prepare('VACUUM INTO ?').run(part)
+        renameSync(part, join(dir, name))
+      }
+      for (const old of [...new Set([...files, name])].sort().slice(0, -14)) rmSync(join(dir, old))
     },
     /** Moves everything into the main file and empties the write-ahead file. */
     settle: () => sqlite.exec('PRAGMA wal_checkpoint(TRUNCATE)'),

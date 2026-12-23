@@ -214,7 +214,7 @@ export function createApp(db: DB, options: AppOptions) {
     const code = Buffer.from(options.setupCode)
     need(
       given.length === code.length && timingSafeEqual(given, code),
-      'Код не подошёл. Он напечатан в консоли сервера.',
+      'Код не подошёл. Он напечатан в журнале сервера.',
       403,
     )
     const hash = await hashPassword(b.password)
@@ -458,6 +458,7 @@ export function createApp(db: DB, options: AppOptions) {
   /* Studio settings: the owner */
 
   staff.get('/settings', owner, (c) => c.json(crm.getSettings(db)))
+  staff.get('/copies', owner, (c) => c.json(crm.getCopies(db)))
   staff.put('/settings', owner, async (c) => {
     const b = await body(c)
     const mapUrl = input.text(b.mapUrl, 'Ссылка на карту', 500, false)

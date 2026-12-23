@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, beforeEach, mock, test } from 'node:test'
 import * as crm from '../server/crm.ts'
+import { openDb } from '../server/db.ts'
 import { addDays, addMonths, isDay, monthEnd, today, weekday } from '../src/shared/dates.ts'
 import { pace, renewals } from '../src/shared/forecast.ts'
 import { normalizePhone } from '../src/shared/format.ts'
@@ -230,4 +234,22 @@ test('erasing a client removes the person and keeps the sums', () => {
 test('a spreadsheet never runs what a client typed', () => {
   const text = crm.csv([['=HYPERLINK("http://x")', '+7', 'обычное; имя', -5, 'Анна,=1+1', 'строка\n=2+5,x', '2 - 3']])
   assert.equal(text, '\uFEFF"\'=HYPERLINK(""http://x"")";\'+7;"обычное; имя";-5;Анна,\'=1+1;строка =2+5,x;2 - 3\r\n')
+})
+
+test('a copy of the database is made once a day, two weeks are kept, and a broken half is thrown away', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fatifit-'))
+  const { db } = studio()
+  for (let day = 1; day <= 16; day++)
+    writeFileSync(join(dir, `fatifit-2026-09-${String(day).padStart(2, '0')}.db`), 'old')
+  writeFileSync(join(dir, 'fatifit.part'), 'the drive was pulled out here')
+  writeFileSync(join(dir, 'photo.jpg'), 'not ours')
+  db.backup(dir)
+  db.backup(dir)
+  const files = readdirSync(dir)
+  assert.equal(files.filter((f) => f.endsWith('.db')).length, 14)
+  assert.ok(files.includes(`fatifit-${today()}.db`) && files.includes('photo.jpg') && !files.includes('fatifit.part'))
+  const copy = openDb(join(dir, `fatifit-${today()}.db`))
+  assert.equal(copy.get<{ n: number }>('SELECT count(*) AS n FROM users')!.n, 1)
+  copy.close()
+  rmSync(dir, { recursive: true })
 })

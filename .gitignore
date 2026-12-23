@@ -8,3 +8,4 @@ playwright-report
 *.log
 .wrangler
 .dev.vars
+release

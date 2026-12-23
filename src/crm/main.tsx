@@ -1,5 +1,6 @@
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { isDay } from '../shared/dates.ts'
 import type { Me, Role } from '../shared/types.ts'
 import { forget, request, useData } from './api.ts'
 import { ClientPage } from './client.tsx'
@@ -10,7 +11,7 @@ import { applyLook, setLook, useTheme } from './look.ts'
 import { MoneyPage } from './money.tsx'
 import { SettingsPage } from './settings.tsx'
 import { Today } from './today.tsx'
-import { Field, Form, Icon, Load, text, Toaster } from './ui.tsx'
+import { Field, Form, go, Icon, Load, text, Toaster } from './ui.tsx'
 
 const NAV: { path: string; label: string; icon: Parameters<typeof Icon>[0]['name']; roles: Role[] }[] = [
   { path: 'day', label: 'Сегодня', icon: 'day', roles: ['owner', 'admin', 'coach'] },
@@ -74,10 +75,12 @@ function App() {
             </nav>
             <LookButton />
             <main>
-              {current.path === 'day' && <Today key={arg} {...props} date={arg || today} />}
+              {current.path === 'day' && <Today key={arg} {...props} date={isDay(arg) ? arg : today} />}
               {current.path === 'clients' &&
                 (arg ? <ClientPage key={arg} {...props} id={Number(arg)} /> : <Clients {...props} />)}
-              {current.path === 'money' && <MoneyPage {...props} month={arg || today.slice(0, 7)} />}
+              {current.path === 'money' && (
+                <MoneyPage {...props} month={isDay(`${arg}-01`) ? arg : today.slice(0, 7)} />
+              )}
               {current.path === 'leads' && <Leads />}
               {current.path === 'settings' && <SettingsPage user={user} section={arg} />}
             </main>
@@ -103,6 +106,9 @@ function LookButton() {
 }
 
 function SignIn({ setup }: { setup: boolean }) {
+  // On the studio's own computer studio.ts opens the page with the code already in the address.
+  const [section, given] = useRoute()
+  const code = section === 'code' ? given : undefined
   return (
     <main className="signin">
       <div>
@@ -116,14 +122,21 @@ function SignIn({ setup }: { setup: boolean }) {
               ...(setup && { name: text(f, 'name'), code: text(f, 'code') }),
             })
           }
-          done={forget}
+          done={() => {
+            if (code) go('/day')
+            forget()
+          }}
         >
           {setup && (
             <>
               <p>Первый вход. Создайте учётную запись владельца студии.</p>
-              <Field label="Код из консоли сервера">
-                <input name="code" required autoComplete="off" />
-              </Field>
+              {code ? (
+                <input type="hidden" name="code" value={code} />
+              ) : (
+                <Field label="Код из журнала сервера">
+                  <input name="code" required autoComplete="off" />
+                </Field>
+              )}
               <Field label="Ваше имя">
                 <input name="name" required autoComplete="name" />
               </Field>

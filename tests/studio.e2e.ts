@@ -113,6 +113,18 @@ test('every screen fits its width and opens without errors', async ({ page }) =>
   }
 })
 
+test('a wrong address opens the screen for today, not an empty page', async ({ page }) => {
+  await signIn(page, DEMO.login)
+  for (const [hash, sign] of [
+    ['day/nonsense', '.hero'],
+    ['money/2026-99', '.curve'],
+    ['nowhere/at/all', '.hero'],
+  ]) {
+    await page.goto(`/admin#/${hash}`)
+    await expect(page.locator(sign)).toBeVisible()
+  }
+})
+
 test('the chosen light or dark view stays after a reload', async ({ page }) => {
   await signIn(page, DEMO.login)
   const theme = () => page.evaluate(() => document.documentElement.dataset.theme)

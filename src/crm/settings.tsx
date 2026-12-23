@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { dayShort, today } from '../shared/dates.ts'
 import { count, money, showPhone, WEEKDAYS, WEEKDAYS_SHORT } from '../shared/format.ts'
-import type { LogEntry, Plan, Role, Settings, Slot, User } from '../shared/types.ts'
+import type { Copies, LogEntry, Plan, Role, Settings, Slot, User } from '../shared/types.ts'
 import { ApiError, forget, newKey, refresh, request, useData } from './api.ts'
 import { setLook, useLook } from './look.ts'
 import { Choice, Dialog, Empty, Field, Form, KIND, Load, text, toast, whole } from './ui.tsx'
@@ -440,6 +440,7 @@ function Staff({ me }: { me: User }) {
 
 function Log() {
   const log = useData<LogEntry[]>('/log')
+  const copies = useData<Copies>('/copies')
   return (
     <section className="block">
       <p className="lead">Последние 200 действий с деньгами, доступом и настройками.</p>
@@ -471,6 +472,16 @@ function Log() {
           Скачать всю базу клиенток
         </a>
       </p>
+      <Load from={copies}>
+        {({ copy, flashCopy }) =>
+          copy && (
+            <p className="lead">
+              Последняя копия базы: {dayShort(copy)}
+              {flashCopy ? `, на флешке: ${dayShort(flashCopy)}` : ', на флешке копий ещё не было'}
+            </p>
+          )
+        }
+      </Load>
     </section>
   )
 }
