@@ -52,7 +52,7 @@ test('a missed training is free unless the studio charges for it', () => {
   const visit = s.came(anna, '2026-10-05')
   crm.mark(s.db, s.owner, visit, 'missed')
   assert.equal(s.row(anna).left, 10)
-  crm.saveSettings(s.db, { phone: '', whatsapp: '', mapUrl: '', chargeMissed: true, publish: false })
+  crm.saveSettings(s.db, { phone: '', whatsapp: '', mapUrl: '', chargeMissed: true, publish: false, remote: false })
   crm.mark(s.db, s.owner, visit, 'missed')
   assert.equal(s.row(anna).left, 9)
 })
@@ -259,7 +259,14 @@ test('a copy of the database is made once a day, two weeks are kept, and a broke
 test('the public site takes prices and times from the CRM and nothing about people', () => {
   const s = studio()
   s.db.run("INSERT INTO slots (weekday, time, kind, capacity) VALUES (2, '19:00', 'group', 8)")
-  crm.saveSettings(s.db, { phone: '', whatsapp: '77001234567', mapUrl: '', chargeMissed: false, publish: true })
+  crm.saveSettings(s.db, {
+    phone: '',
+    whatsapp: '77001234567',
+    mapUrl: '',
+    chargeMissed: false,
+    publish: true,
+    remote: false,
+  })
   const slot = s.db.get<{ id: number }>('SELECT id FROM slots')!.id
   crm.book(s.db, { clientId: s.client('Анна'), day: '2026-10-14', slotId: slot, time: '19:00', kind: 'group' })
   const info: PublicInfo = JSON.parse(JSON.stringify(crm.publicInfo(s.db)))

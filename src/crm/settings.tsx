@@ -280,7 +280,7 @@ function Plans() {
 }
 
 function Site() {
-  const settings = useData<Settings & { site: SiteLink | null }>('/settings')
+  const settings = useData<Settings & { site: SiteLink | null; entry: { url: string | null } | null }>('/settings')
   return (
     <section className="block narrow">
       <Load from={settings} rows={4}>
@@ -297,6 +297,7 @@ function Site() {
                   mapUrl: text(f, 'mapUrl'),
                   chargeMissed: f.get('chargeMissed') === 'on',
                   publish: f.get('publish') === 'on',
+                  remote: f.get('remote') === 'on',
                 },
                 key,
               )
@@ -341,6 +342,25 @@ function Site() {
                     : s.site.failed
                       ? 'не обновляется: проверьте интернет. Как только он появится, данные уйдут сами.'
                       : 'обновляется сам в течение двух минут.'}
+                </p>
+              </>
+            )}
+            {s.entry && (
+              <>
+                <label className="check">
+                  <input type="checkbox" name="remote" defaultChecked={s.remote} />
+                  Открывать админку с телефона через NetBird
+                </label>
+                <p className="lead">
+                  {!s.remote ? (
+                    'Сейчас админка открывается только на этом компьютере.'
+                  ) : s.entry.url ? (
+                    <>
+                      Адрес для телефона: <b>{s.entry.url}</b>. Входит каждый под своим логином из раздела «Сотрудники».
+                    </>
+                  ) : (
+                    'NetBird на этом компьютере не подключён. Подключите его, и адрес для телефона появится здесь.'
+                  )}
                 </p>
               </>
             )}

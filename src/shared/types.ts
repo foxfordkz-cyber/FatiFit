@@ -164,7 +164,15 @@ export type Lead = {
 
 export type Copies = { copy: string | null; flashCopy: string | null }
 
-export type Settings = { phone: string; whatsapp: string; mapUrl: string; chargeMissed: boolean; publish: boolean }
+export type Settings = {
+  phone: string
+  whatsapp: string
+  mapUrl: string
+  chargeMissed: boolean
+  publish: boolean
+  /** The office opens from a phone inside the NetBird network. */
+  remote: boolean
+}
 
 /** The public site that gets its prices and times from this CRM. */
 export type SiteLink = { url: string; failed: boolean }

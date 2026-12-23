@@ -33,6 +33,8 @@ export type AppOptions = {
   setupCode: string
   /** The public site fed from this database, if there is one. */
   site?: SiteLink | null
+  /** The address for the owner's own phones; null inside means that it is closed now. */
+  entry?: (() => string | null) | null
 }
 
 type Env = { Variables: { user: User; raw: string } }
@@ -459,7 +461,13 @@ export function createApp(db: DB, options: AppOptions) {
 
   /* Studio settings: the owner */
 
-  staff.get('/settings', owner, (c) => c.json({ ...crm.getSettings(db), site: options.site ?? null }))
+  staff.get('/settings', owner, (c) =>
+    c.json({
+      ...crm.getSettings(db),
+      site: options.site ?? null,
+      entry: options.entry ? { url: options.entry() } : null,
+    }),
+  )
   staff.get('/copies', owner, (c) => c.json(crm.getCopies(db)))
   staff.put('/settings', owner, async (c) => {
     const b = await body(c)
@@ -474,6 +482,7 @@ export function createApp(db: DB, options: AppOptions) {
       mapUrl,
       chargeMissed: b.chargeMissed === true,
       publish: b.publish === true,
+      remote: b.remote === true,
     }
     return write(c, () => {
       crm.saveSettings(db, next)

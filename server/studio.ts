@@ -49,6 +49,7 @@ function keep() {
         PORT: port,
         SETUP_CODE: code,
         FLASH_COPIES: '1',
+        PHONE_ACCESS: '1',
         ...(url && { SITE_URL: url, SITE_TOKEN: token }),
       },
     })

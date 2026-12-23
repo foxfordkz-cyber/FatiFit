@@ -56,6 +56,7 @@ export function getSettings(db: DB): Settings {
     mapUrl: all.mapUrl ?? '',
     chargeMissed: all.chargeMissed === '1',
     publish: all.publish === '1',
+    remote: all.remote === '1',
   }
 }
 

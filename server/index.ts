@@ -8,6 +8,7 @@ import type { SiteLink } from '../src/shared/types.ts'
 import { createApp } from './app.ts'
 import * as crm from './crm.ts'
 import { openDb } from './db.ts'
+import { netbirdAddress, phoneDoor } from './phone.ts'
 
 const {
   DB_PATH = 'data/fatifit.db',
@@ -16,6 +17,7 @@ const {
   TRUST_PROXY,
   INSECURE_HTTP,
   FLASH_COPIES,
+  PHONE_ACCESS,
   SITE_URL,
   SITE_TOKEN,
 } = process.env
@@ -27,19 +29,20 @@ if (https && db.get("SELECT 1 FROM settings WHERE key = 'demo'")) {
 }
 const setupCode = process.env.SETUP_CODE || randomBytes(9).toString('base64url')
 const site: SiteLink | null = SITE_URL && SITE_TOKEN ? { url: SITE_URL, failed: false } : null
-const app = createApp(db, {
-  site,
-  https,
-  trustProxy: TRUST_PROXY === '1',
-  setupCode,
-})
+const phone = PHONE_ACCESS === '1' ? () => (crm.getSettings(db).remote ? netbirdAddress() : null) : null
+const entry = phone && (() => (phone() ? `http://${phone()}:${PORT}/admin` : null))
 
-app.use('/assets/*', async (c, next) => {
-  await next()
-  if (c.res.ok) c.header('Cache-Control', 'public, max-age=31536000, immutable')
-})
-app.get('/admin', serveStatic({ path: 'dist/admin.html' }))
-app.use(serveStatic({ root: 'dist' }))
+function pages(way: { https: boolean; trustProxy: boolean }) {
+  const app = createApp(db, { ...way, site, entry, setupCode })
+  app.use('/assets/*', async (c, next) => {
+    await next()
+    if (c.res.ok) c.header('Cache-Control', 'public, max-age=31536000, immutable')
+  })
+  app.get('/admin', serveStatic({ path: 'dist/admin.html' }))
+  app.use(serveStatic({ root: 'dist' }))
+  return app
+}
+const app = pages({ https, trustProxy: TRUST_PROXY === '1' })
 app.notFound((c) => c.redirect('/', 302))
 
 /** A copy next to the database and, on the studio's own computer, one on every drive with a folder named FatiFit-backup. */
@@ -97,6 +100,12 @@ const server = serve({ fetch: app.fetch, port: Number(PORT), hostname: HOST }, (
   console.log(`FatiFit: http://localhost:${port}, для сотрудников http://localhost:${port}/admin`)
   if (!db.get('SELECT 1 FROM users LIMIT 1')) console.log(`Код для создания владельца: ${setupCode}`)
 })
+// Inside NetBird's own encryption the pages travel as plain HTTP, so the cookies there go without the Secure mark.
+if (phone) {
+  const check = phoneDoor(pages({ https: false, trustProxy: false }).fetch, Number(PORT), phone)
+  check()
+  setInterval(check, 5_000).unref()
+}
 function stop() {
   server.close()
   db.close()
