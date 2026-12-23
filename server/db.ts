@@ -3,7 +3,8 @@ import { dirname, join } from 'node:path'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { today } from '../src/shared/dates.ts'
 
-export type DB = ReturnType<typeof openDb>
+/** What the rest of the server needs. On Cloudflare the same comes from cloudflare.ts. */
+export type DB = Omit<ReturnType<typeof openDb>, 'backup' | 'close'>
 
 /** A thin layer over node:sqlite. Everything is synchronous, so a transaction is never interleaved with another request. */
 export function openDb(path: string) {

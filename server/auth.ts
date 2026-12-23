@@ -40,7 +40,7 @@ export async function hashPassword(password: unknown) {
 }
 
 // Checked when the login does not exist, so a wrong login takes as long as a wrong password.
-const NOBODY = `${randomBytes(16).toString('base64')}.${randomBytes(32).toString('base64')}`
+const NOBODY = `${Buffer.alloc(16).toString('base64')}.${Buffer.alloc(32).toString('base64')}`
 
 type Account = User & { pass_hash: string }
 

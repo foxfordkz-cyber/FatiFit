@@ -9,19 +9,13 @@ import { openDb } from './db.ts'
 const { DB_PATH = 'data/fatifit.db', PORT = '3000', HOST = '127.0.0.1', TRUST_PROXY, INSECURE_HTTP } = process.env
 const db = openDb(DB_PATH)
 const https = INSECURE_HTTP !== '1'
-const demo = db.get<{ value: string }>("SELECT value FROM settings WHERE key = 'demo'")
-if (https && demo && demo.value !== 'own password') {
+if (https && db.get("SELECT 1 FROM settings WHERE key = 'demo'")) {
   console.error(`${DB_PATH}: это демо-база, её пароль лежит в открытом коде. Для студии нужна новая база.`)
   process.exit(1)
 }
 const setupCode = process.env.SETUP_CODE || randomBytes(9).toString('base64url')
 const app = createApp(db, { https, trustProxy: TRUST_PROXY === '1', setupCode })
 
-if (demo)
-  app.use(async (c, next) => {
-    await next()
-    c.header('X-Robots-Tag', 'noindex, nofollow')
-  })
 app.use('/assets/*', async (c, next) => {
   await next()
   if (c.res.ok) c.header('Cache-Control', 'public, max-age=31536000, immutable')
