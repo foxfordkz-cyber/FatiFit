@@ -1,0 +1,49 @@
+@import './fonts.css';
+
+:root {
+  /* Sampled from the photographs: wet concrete, morning mist, bare plaster. */
+  --night: #0a0d0e;
+  --coal: #161b1d;
+  --ink: #111516;
+  --ink-soft: #5a6366;
+  --mist: #b3bdbf;
+  --bone: #f1f1ef;
+  --paper: #fbfbfa;
+  --line: #d6d9d8;
+  --alert: #b3261e;
+  --font: 'Onest Variable', 'Segoe UI', system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+::selection {
+  background: var(--mist);
+  color: var(--ink);
+}
+
+[hidden] {
+  display: none !important;
+}

@@ -1,0 +1,28 @@
+[Unit]
+Description=FatiFit site and CRM
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/fatifit
+ExecStart=/usr/bin/node server/index.ts
+Environment=NODE_ENV=production DB_PATH=/var/lib/fatifit/fatifit.db TRUST_PROXY=1
+Restart=always
+RestartSec=2
+
+# Its own throwaway user that can write to the database folder and nothing else.
+DynamicUser=yes
+StateDirectory=fatifit
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
