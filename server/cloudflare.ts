@@ -61,6 +61,13 @@ export class Studio extends DurableObject<Env> {
 }
 
 const site = new Hono<{ Bindings: Env }>()
+// Cloudflare also answers over plain HTTP, and a password must never travel that way.
+site.use(async (c, next) => {
+  const url = new URL(c.req.url)
+  if (url.protocol === 'https:' || url.hostname === 'localhost') return next()
+  url.protocol = 'https:'
+  return c.redirect(url.href, 308)
+})
 site.use(safeHeaders(true), async (c, next) => {
   await next()
   c.header('X-Robots-Tag', 'noindex, nofollow')
