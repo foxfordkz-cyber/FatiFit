@@ -8,8 +8,6 @@ import { openDb } from '../server/db.ts'
 import { addDays, addMonths, isDay, monthEnd, today, weekday } from '../src/shared/dates.ts'
 import { pace, renewals } from '../src/shared/forecast.ts'
 import { normalizePhone } from '../src/shared/format.ts'
-import { cleanInfo } from '../src/shared/public-info.ts'
-import type { PublicInfo } from '../src/shared/types.ts'
 import { freeze, studio } from './helpers.ts'
 
 beforeEach(() => freeze())
@@ -52,7 +50,7 @@ test('a missed training is free unless the studio charges for it', () => {
   const visit = s.came(anna, '2026-10-05')
   crm.mark(s.db, s.owner, visit, 'missed')
   assert.equal(s.row(anna).left, 10)
-  crm.saveSettings(s.db, { phone: '', whatsapp: '', mapUrl: '', chargeMissed: true, publish: false, remote: false })
+  crm.saveSettings(s.db, { phone: '', whatsapp: '', mapUrl: '', chargeMissed: true })
   crm.mark(s.db, s.owner, visit, 'missed')
   assert.equal(s.row(anna).left, 9)
 })
@@ -254,38 +252,4 @@ test('a copy of the database is made once a day, two weeks are kept, and a broke
   assert.equal(copy.get<{ n: number }>('SELECT count(*) AS n FROM users')!.n, 1)
   copy.close()
   rmSync(dir, { recursive: true })
-})
-
-test('the public site takes prices and times from the CRM and nothing about people', () => {
-  const s = studio()
-  s.db.run("INSERT INTO slots (weekday, time, kind, capacity) VALUES (2, '19:00', 'group', 8)")
-  crm.saveSettings(s.db, {
-    phone: '',
-    whatsapp: '77001234567',
-    mapUrl: '',
-    chargeMissed: false,
-    publish: true,
-    remote: false,
-  })
-  const slot = s.db.get<{ id: number }>('SELECT id FROM slots')!.id
-  crm.book(s.db, { clientId: s.client('Анна'), day: '2026-10-14', slotId: slot, time: '19:00', kind: 'group' })
-  const info: PublicInfo = JSON.parse(JSON.stringify(crm.publicInfo(s.db)))
-  assert.ok(!JSON.stringify(info).includes('Анна'))
-  assert.deepEqual(info.slots, [{ weekday: 2, time: '19:00', kind: 'group', capacity: 8, left: 7 }])
-  assert.deepEqual(cleanInfo(info), info)
-
-  const extra = { ...info, clients: ['Анна'], slots: [{ ...info.slots[0], who: 'Анна' }] }
-  assert.deepEqual(cleanInfo(extra), info)
-  for (const broken of [
-    null,
-    [],
-    {},
-    { ...info, mapUrl: 'javascript:alert(1)' },
-    { ...info, whatsapp: '7700<b>' },
-    { ...info, day: 'вчера' },
-    { ...info, slots: [{ ...info.slots[0], time: '25:00' }] },
-    { ...info, slots: [{ ...info.slots[0], left: 9 }] },
-    { ...info, plans: [{ ...info.plans[0], price: -1 }] },
-  ])
-    assert.equal(cleanInfo(broken), null)
 })

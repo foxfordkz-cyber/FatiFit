@@ -1,15 +1,14 @@
 /*
- * The invented studio on Cloudflare's free plan, for showing before the launch. There is no way to start a real studio
- * here: the law keeps personal data in Kazakhstan, and this storage is abroad.
+ * The invented studio on Cloudflare's free plan, for showing. The real one is in live.ts.
  * Every day gets its own database with fresh data, which erases itself two days later.
  */
-import { DurableObject, type State, type Storage } from 'cloudflare:workers'
+import { DurableObject, type State } from 'cloudflare:workers'
 import { Hono } from 'hono'
 import { today } from '../src/shared/dates.ts'
 import { createApp, safeHeaders } from './app.ts'
-import type { DB } from './db.ts'
 import { fillDemo } from './demo-data.ts'
 import schema from './schema.sql'
+import { openStorage } from './storage.ts'
 
 type Fetcher = { fetch(request: Request): Promise<Response> }
 type Env = {
@@ -18,29 +17,12 @@ type Env = {
   DEMO_PASSWORD?: string
 }
 
-function openStorage({
-  sql,
-  transactionSync,
-}: Pick<Storage, 'sql'> & { transactionSync: Storage['transactionSync'] }): DB {
-  const all = <T>(query: string, ...args: unknown[]) => sql.exec(query, ...args).toArray() as T[]
-  return {
-    all,
-    get: <T>(query: string, ...args: unknown[]) => all<T>(query, ...args)[0] as T | undefined,
-    run(query, ...args) {
-      all(query, ...args)
-      return all<{ id: number; changes: number }>('SELECT last_insert_rowid() AS id, changes() AS changes')[0]
-    },
-    tx: transactionSync,
-    settle() {},
-  }
-}
-
 export class Studio extends DurableObject<Env> {
   private app: Hono
 
   constructor(ctx: State, env: Env) {
     super(ctx, env)
-    const db = openStorage({ sql: ctx.storage.sql, transactionSync: (work) => ctx.storage.transactionSync(work) })
+    const db = openStorage(ctx.storage)
     ctx.blockConcurrencyWhile(async () => {
       if (db.get("SELECT 1 FROM sqlite_master WHERE name = 'users'")) return
       db.tx(() => ctx.storage.sql.exec(schema))

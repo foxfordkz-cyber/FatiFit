@@ -64,7 +64,7 @@ export function Today({ date, today, role }: { date: string; today: string; role
                     <a href="#/settings/timetable">Внесите расписание</a> по дням недели.
                   </li>
                   <li>
-                    <a href="#/settings/site">Укажите WhatsApp</a> и включите показ на сайте.
+                    <a href="#/settings/site">Укажите телефон и WhatsApp</a>: они появятся на сайте.
                   </li>
                   <li>
                     <a href="#/clients">Заведите клиенток</a>. Если абонемент уже начат, при продаже откройте «Скидка,

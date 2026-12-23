@@ -1,8 +1,8 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  // The public site at fatifit.pages.dev. SITE_TOKEN is a secret; the CRM in the studio has the same one in site.json.
+  // The studio's site and CRM at fatifit.pages.dev. The database lives in the Worker from deploy/crm: deploy that one first.
   "name": "fatifit",
   "compatibility_date": "2026-11-01",
-  "pages_build_output_dir": "../../release/site",
-  "kv_namespaces": [{ "binding": "SITE", "id": "c00c240bd0cb44cb8831b8a398697e85" }],
+  "pages_build_output_dir": "../../dist",
+  "durable_objects": { "bindings": [{ "name": "OFFICE", "class_name": "Office", "script_name": "fatifit-crm" }] },
 }
