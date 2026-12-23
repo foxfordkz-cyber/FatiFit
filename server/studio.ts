@@ -5,7 +5,7 @@
  */
 import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, openSync, renameSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { connect, createServer } from 'node:net'
 import { join, resolve } from 'node:path'
 
@@ -32,6 +32,8 @@ const ask = (word: 'code' | 'stop') =>
 /** Lives in the background. Holding the pipe makes it the only one; the server is started again whenever it dies. */
 function keep() {
   const code = randomBytes(9).toString('hex')
+  const linked = join(here, 'site.json')
+  const { url, token } = existsSync(linked) ? JSON.parse(readFileSync(linked, 'utf8')) : {}
   let server: ChildProcess
   let stopping: (() => void) | undefined
   let fails = 0
@@ -47,6 +49,7 @@ function keep() {
         PORT: port,
         SETUP_CODE: code,
         FLASH_COPIES: '1',
+        ...(url && { SITE_URL: url, SITE_TOKEN: token }),
       },
     })
     server.once('exit', (status) => {

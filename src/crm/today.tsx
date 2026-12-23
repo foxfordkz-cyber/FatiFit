@@ -56,6 +56,27 @@ export function Today({ date, today, role }: { date: string; today: string; role
       <Load from={day}>
         {({ groups }) => (
           <>
+            {role === 'owner' && clients.data?.length === 0 && (
+              <section className="block start">
+                <h2>С чего начать</h2>
+                <ol>
+                  <li>
+                    <a href="#/settings/timetable">Внесите расписание</a> по дням недели.
+                  </li>
+                  <li>
+                    <a href="#/settings/site">Укажите WhatsApp</a> и включите показ на сайте.
+                  </li>
+                  <li>
+                    <a href="#/clients">Заведите клиенток</a>. Если абонемент уже начат, при продаже откройте «Скидка,
+                    другая дата, уже ходила».
+                  </li>
+                  <li>
+                    <a href="#/settings/staff">Добавьте администратора и тренера</a>, если они есть: у каждого свой
+                    вход.
+                  </li>
+                </ol>
+              </section>
+            )}
             {!groups.length && (
               <Empty title={weekday(date) === 6 ? 'Воскресенье, выходной' : 'На этот день тренировок нет'}>
                 <p>

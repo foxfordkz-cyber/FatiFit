@@ -1,0 +1,8 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // The public site at fatifit.pages.dev. SITE_TOKEN is a secret; the CRM in the studio has the same one in site.json.
+  "name": "fatifit",
+  "compatibility_date": "2026-11-01",
+  "pages_build_output_dir": "../../release/site",
+  "kv_namespaces": [{ "binding": "SITE", "id": "c00c240bd0cb44cb8831b8a398697e85" }],
+}

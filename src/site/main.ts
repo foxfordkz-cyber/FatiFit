@@ -121,10 +121,48 @@ function fail(message: string, field?: string) {
   input.focus()
 }
 
+/** The site that lives apart from the CRM keeps nobody's data: it only puts a message together. */
+const APART = import.meta.env.MODE === 'site'
+let whatsapp: string | null = null
+
+async function compose({ name, kind, message }: Record<string, string>) {
+  const how = { group: ' в группе', solo: ' индивидуально' }[kind] ?? ''
+  const words = [
+    `Здравствуйте! Меня зовут ${name.trim()}.`,
+    `Хочу записаться на первую тренировку${how}.`,
+    message.trim(),
+  ]
+  const text = words.join(' ').trim()
+  const chat = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}` : 'https://ig.me/m/kenje_gauhar'
+  if (whatsapp) window.open(chat, '_blank', 'noopener')
+  // Instagram cannot take a ready text from a link.
+  const copied =
+    !whatsapp &&
+    (await navigator.clipboard.writeText(text).then(
+      () => true,
+      () => false,
+    ))
+  const done = document.createElement('div')
+  done.className = 'done'
+  done.innerHTML =
+    '<h3 tabindex="-1">Осталось отправить</h3><p></p><blockquote></blockquote><a class="btn btn-dark btn-big" target="_blank" rel="noopener"></a>'
+  done.querySelector('p')!.textContent = whatsapp
+    ? 'Сообщение уже набрано в WhatsApp, нажмите там «Отправить».'
+    : `${copied ? 'Мы скопировали сообщение.' : 'Скопируйте сообщение.'} Откройте чат с Гаухар и вставьте его.`
+  done.querySelector('blockquote')!.textContent = text
+  const link = done.querySelector('a')!
+  link.href = chat
+  link.textContent = whatsapp ? 'Открыть WhatsApp' : 'Открыть Instagram'
+  form.replaceChildren(done)
+  done.querySelector('h3')!.focus()
+}
+
+form.addEventListener('input', () => errorBox.textContent && fail(''))
 form.addEventListener('submit', async (e) => {
   e.preventDefault()
   const data = Object.fromEntries(new FormData(form)) as Record<string, string>
   if (!data.name.trim()) return fail('Напишите, как к вам обращаться.', 'name')
+  if (APART) return compose(data)
   if (!normalizePhone(data.phone)) return fail('Проверьте номер: нужно 11 цифр, например +7 700 123 45 67.', 'phone')
   if (!data.agree) return fail('Нужно согласие на обработку данных, иначе мы не сможем вам позвонить.', 'agree')
   fail('')
@@ -163,7 +201,13 @@ for (const el of [$('.hero'), $('.ways'), $('#signup'), $('#place')]) watch.obse
 
 /* Prices, timetable and contacts come from the CRM */
 function render(info: PublicInfo) {
-  $<HTMLElement>('#demo').hidden = !info.demo
+  const demo = document.querySelector<HTMLElement>('#demo')
+  if (demo) demo.hidden = !info.demo
+  whatsapp = info.whatsapp
+  const send = form.querySelector('button')
+  if (APART && whatsapp && send) send.textContent = 'Написать в WhatsApp'
+  // The studio's computer sleeps at night: yesterday's free seats would mislead.
+  const fresh = info.day === today()
   for (const plan of info.plans) {
     const box = document.querySelector(`[data-kind=${plan.kind}]`)
     if (!box) continue
@@ -204,7 +248,7 @@ function render(info: PublicInfo) {
           const card = el('button', { type: 'button', className: 'slot' })
           card.style.setProperty('--i', String(i))
           const photo = PHOTOS[slot.kind][seen[slot.kind]++ % 3]
-          const free = slot.left > 0
+          const free = !fresh || slot.left > 0
           card.append(
             el('img', { src: `/photos/${photo}.webp`, alt: '' }),
             el('b', { textContent: slot.time }),
@@ -212,12 +256,14 @@ function render(info: PublicInfo) {
               textContent:
                 slot.kind === 'solo'
                   ? 'Индивидуально, только вы и тренер'
-                  : free
-                    ? `Группа, ${slot.left === 1 ? 'осталось' : 'свободно'} ${count(slot.left, 'место', 'места', 'мест')}`
-                    : 'Группа, мест нет',
+                  : !fresh
+                    ? 'Группа'
+                    : free
+                      ? `Группа, ${slot.left === 1 ? 'осталось' : 'свободно'} ${count(slot.left, 'место', 'места', 'мест')}`
+                      : 'Группа, мест нет',
             }),
           )
-          if (slot.kind === 'group' && slot.capacity <= 16) {
+          if (fresh && slot.kind === 'group' && slot.capacity <= 16) {
             const seats = el('span', { className: 'seats' })
             seats.setAttribute('aria-hidden', 'true')
             for (let n = 0; n < slot.capacity; n++)

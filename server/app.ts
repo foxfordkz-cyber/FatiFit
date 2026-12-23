@@ -5,7 +5,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { secureHeaders } from 'hono/secure-headers'
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { monthOf, today } from '../src/shared/dates.ts'
-import type { Kind, Lead, LogEntry, Me, Method, Plan, Role, User, VisitStatus } from '../src/shared/types.ts'
+import type { Kind, Lead, SiteLink, LogEntry, Me, Method, Plan, Role, User, VisitStatus } from '../src/shared/types.ts'
 import {
   closeOtherSessions,
   closeSession,
@@ -31,6 +31,8 @@ export type AppOptions = {
   trustProxy: boolean
   /** Lets the first owner in. Printed to the server console, useless once an account exists. */
   setupCode: string
+  /** The public site fed from this database, if there is one. */
+  site?: SiteLink | null
 }
 
 type Env = { Variables: { user: User; raw: string } }
@@ -457,7 +459,7 @@ export function createApp(db: DB, options: AppOptions) {
 
   /* Studio settings: the owner */
 
-  staff.get('/settings', owner, (c) => c.json(crm.getSettings(db)))
+  staff.get('/settings', owner, (c) => c.json({ ...crm.getSettings(db), site: options.site ?? null }))
   staff.get('/copies', owner, (c) => c.json(crm.getCopies(db)))
   staff.put('/settings', owner, async (c) => {
     const b = await body(c)
@@ -471,6 +473,7 @@ export function createApp(db: DB, options: AppOptions) {
       whatsapp: input.phone(b.whatsapp, false) ?? '',
       mapUrl,
       chargeMissed: b.chargeMissed === true,
+      publish: b.publish === true,
     }
     return write(c, () => {
       crm.saveSettings(db, next)

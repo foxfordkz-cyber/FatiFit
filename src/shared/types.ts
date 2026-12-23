@@ -10,6 +10,8 @@ export type PublicInfo = {
   phone: string | null
   whatsapp: string | null
   mapUrl: string | null
+  /** When this was true. Free seats are not shown the next day, until the CRM sends new ones. */
+  day: string
   /** An invented studio: the page asks not to leave a real number. */
   demo: boolean
 }
@@ -162,7 +164,10 @@ export type Lead = {
 
 export type Copies = { copy: string | null; flashCopy: string | null }
 
-export type Settings = { phone: string; whatsapp: string; mapUrl: string; chargeMissed: boolean }
+export type Settings = { phone: string; whatsapp: string; mapUrl: string; chargeMissed: boolean; publish: boolean }
+
+/** The public site that gets its prices and times from this CRM. */
+export type SiteLink = { url: string; failed: boolean }
 
 export type Me = { user: User | null; needsSetup: boolean; today: string; newLeads: number }
 

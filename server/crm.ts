@@ -55,6 +55,7 @@ export function getSettings(db: DB): Settings {
     whatsapp: all.whatsapp ?? '',
     mapUrl: all.mapUrl ?? '',
     chargeMissed: all.chargeMissed === '1',
+    publish: all.publish === '1',
   }
 }
 
@@ -659,6 +660,7 @@ export function publicInfo(db: DB): PublicInfo {
     phone: phone || null,
     whatsapp: whatsapp || null,
     mapUrl: mapUrl || null,
+    day: now,
     demo: !!db.get("SELECT 1 FROM settings WHERE key = 'demo'"),
   }
 }

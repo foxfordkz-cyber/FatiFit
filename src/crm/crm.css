@@ -440,6 +440,14 @@ select[size] option {
 .narrow > .field {
   margin-bottom: 30px;
 }
+.start ol {
+  margin: 14px 0 0;
+  list-style: decimal;
+  padding-left: 1.3em;
+}
+.start li {
+  padding: 6px 0;
+}
 .narrow {
   max-width: 560px;
 }

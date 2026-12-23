@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { dayShort, today } from '../shared/dates.ts'
 import { count, money, showPhone, WEEKDAYS, WEEKDAYS_SHORT } from '../shared/format.ts'
-import type { Copies, LogEntry, Plan, Role, Settings, Slot, User } from '../shared/types.ts'
+import type { Copies, LogEntry, Plan, Role, Settings, SiteLink, Slot, User } from '../shared/types.ts'
 import { ApiError, forget, newKey, refresh, request, useData } from './api.ts'
 import { setLook, useLook } from './look.ts'
 import { Choice, Dialog, Empty, Field, Form, KIND, Load, text, toast, whole } from './ui.tsx'
@@ -280,7 +280,7 @@ function Plans() {
 }
 
 function Site() {
-  const settings = useData<Settings>('/settings')
+  const settings = useData<Settings & { site: SiteLink | null }>('/settings')
   return (
     <section className="block narrow">
       <Load from={settings} rows={4}>
@@ -296,6 +296,7 @@ function Site() {
                   whatsapp: text(f, 'whatsapp'),
                   mapUrl: text(f, 'mapUrl'),
                   chargeMissed: f.get('chargeMissed') === 'on',
+                  publish: f.get('publish') === 'on',
                 },
                 key,
               )
@@ -325,6 +326,24 @@ function Site() {
               <input type="checkbox" name="chargeMissed" defaultChecked={s.chargeMissed} />
               Списывать тренировку, если клиентка записалась и не пришла
             </label>
+            {s.site && (
+              <>
+                <label className="check">
+                  <input type="checkbox" name="publish" defaultChecked={s.publish} />
+                  Показывать на сайте расписание, цены и контакты отсюда
+                </label>
+                <p className="lead">
+                  <a href={s.site.url} target="_blank" rel="noopener">
+                    {s.site.url.replace('https://', '')}
+                  </a>{' '}
+                  {!s.publish
+                    ? 'пока показывает обычные цены без расписания. Имён клиенток на сайте не бывает.'
+                    : s.site.failed
+                      ? 'не обновляется: проверьте интернет. Как только он появится, данные уйдут сами.'
+                      : 'обновляется сам в течение двух минут.'}
+                </p>
+              </>
+            )}
           </Form>
         )}
       </Load>
